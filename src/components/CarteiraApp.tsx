@@ -159,6 +159,10 @@ const SCRIPTS: Record<ScriptKey, ScriptDef> = {
   },
 };
 
+/* Catálogo completo — PDF oficial da Lojas CEM (atualiza sozinho). Enviado como link no WhatsApp. */
+const CATALOGO_URL = 'https://www.lojascem.com.br/propag/tabloides/tabloideSP.pdf';
+const catalogoMsg = (nome: string) => `Oi ${firstName(nome)}! Aqui é o Felipe, das Lojas CEM 🛋️ Dá uma olhada no nosso catálogo de ofertas completo 👉 ${CATALOGO_URL}`;
+
 // prospect ainda não comprou — scripts focados em trazer pra loja e fechar negócio,
 // não em pós-venda (que pressupõe uma compra já feita)
 type ProspectScriptKey = 'abordagem' | 'reforco' | 'condicao' | 'convite' | 'urgencia';
@@ -413,6 +417,15 @@ function WaMenu({ c, onClose, anchorRect, onEnviar }: { c: Cliente; onClose: () 
           </a>
         );
       })}
+      <a
+        className="wa-menu-item"
+        href={waLinkWithText(c.telefone, catalogoMsg(c.nome))}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={() => { onEnviar('Catálogo completo'); onClose(); }}
+      >
+        <Download size={14} /> Catálogo completo
+      </a>
     </div>,
     document.body
   );
