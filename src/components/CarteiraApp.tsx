@@ -1615,15 +1615,8 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
       } else if (c.status !== 'QUITADO' && c.diasParaTermino !== null && c.diasParaTermino <= 30) {
         candidatos.push({ cliente: c, motivo: `Carnê termina em ${c.diasParaTermino}d — preparar oferta`, icon: Repeat, cor: 'var(--gold)', prioridade: 70 });
       }
-      if (c.diasParaAniversario !== null && c.diasParaAniversario <= 3) {
-        candidatos.push({ cliente: c, motivo: c.diasParaAniversario === 0 ? 'Aniversário é hoje!' : `Aniversário em ${c.diasParaAniversario}d`, icon: Gift, cor: 'var(--green)', prioridade: 65 });
-      }
-      if (c.data_compra) {
-        const dias = daysSince(c.data_compra);
-        if (dias >= 350 && dias <= 380) {
-          candidatos.push({ cliente: c, motivo: '1 ano de compra — hora do upgrade', icon: Star, cor: 'var(--gold)', prioridade: 60 });
-        }
-      }
+      // Carteira 2.0: notificações de aniversário e de "1 ano de compra" (evento passado)
+      // foram removidas da Ação do Dia — mantemos só os gatilhos de venda/recompra.
       if (c.temperatura === 'frio' && c.status === 'ATIVO') {
         candidatos.push({ cliente: c, motivo: `Esfriando — sem contato há ${c.diasDesdeContato}d`, icon: Snowflake, cor: 'var(--slate)', prioridade: 50 });
       }
