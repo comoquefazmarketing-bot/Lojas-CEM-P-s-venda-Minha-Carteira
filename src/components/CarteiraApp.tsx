@@ -10,7 +10,7 @@ import {
   Snowflake, Star, Target, Check, Gift, Repeat, Handshake,
   ChevronDown, Zap, CalendarDays, Wallet, Trophy, TrendingUp, Coins, ClipboardList, Bell, Rocket,
   ListChecks, Activity, BarChart3, PhoneOff, MapPin, BadgePercent, ShoppingBag, Funnel, Sun, Moon,
-  KanbanSquare, List, Bot, Send, HelpCircle,
+  KanbanSquare, List, Bot, Send, HelpCircle, ChevronLeft, Store,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { Cliente, StatusKey, STATUS, STATUS_ORDER, FORMA_PAGAMENTO, Interacao, Lembrete, MetaHistorico, Oferta, VendaHistoricoMensal } from '@/types';
@@ -758,6 +758,11 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
   const [metaInput, setMetaInput] = useState('');
   const [metaDetalhesOpen, setMetaDetalhesOpen] = useState(false);
   const [acaoDoDiaOpen, setAcaoDoDiaOpen] = useState(true);
+  type ViewKey = 'home' | 'carteira' | 'ofertas' | 'loja' | 'relatorios' | 'incompletos';
+  const [view, setView] = useState<ViewKey>('home');
+  const goView = useCallback((v: ViewKey) => { setView(v); if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }, []);
+  const goHome = useCallback(() => goView('home'), [goView]);
+  const VIEW_TITLES: Record<ViewKey, string> = { home: 'Início', carteira: 'Clientes', ofertas: 'Ofertas', loja: 'Listagem Loja', relatorios: 'Relatórios', incompletos: 'Cadastro incompleto' };
   const [oportunidadesExcluidas, setOportunidadesExcluidas] = useState<Set<string>>(new Set());
   const [interacoes, setInteracoes] = useState<Interacao[]>([]);
   const [interacoesResumo, setInteracoesResumo] = useState<{ cliente_id: string; nota: string; data: string }[]>([]);
@@ -2220,6 +2225,14 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
 
           {errorMsg && <div className="error-banner">{errorMsg}</div>}
 
+          {view !== 'home' && (
+            <div className="subnav">
+              <button type="button" className="subnav-back" onClick={goHome}><ChevronLeft size={18} /> Início</button>
+              <span className="subnav-title">{VIEW_TITLES[view]}</span>
+            </div>
+          )}
+
+          {view === 'home' && (<>
           <div className={`meta-hero ${metaCalc.pct >= 100 ? 'meta-hero-done' : ''}`}>
             <div className="meta-hero-top">
               <div className="meta-label"><Target size={15} /> Meta do mês</div>
@@ -2497,6 +2510,16 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
             </div>
           )}
 
+          <div className="home-nav">
+            <button type="button" className="home-nav-item" onClick={() => goView('carteira')}><Users size={20} /><span className="home-nav-label">Clientes</span><span className="home-nav-count">{stats.total}</span></button>
+            <button type="button" className="home-nav-item" onClick={() => goView('ofertas')}><ShoppingBag size={20} /><span className="home-nav-label">Ofertas</span><span className="home-nav-count">{ofertas.length}</span></button>
+            <button type="button" className="home-nav-item" onClick={() => goView('loja')}><Store size={20} /><span className="home-nav-label">Listagem Loja</span></button>
+            <button type="button" className="home-nav-item" onClick={() => goView('relatorios')}><BarChart3 size={20} /><span className="home-nav-label">Relatórios</span></button>
+            <button type="button" className="home-nav-item" onClick={() => goView('incompletos')}><PhoneOff size={20} /><span className="home-nav-label">Cadastro incompleto</span>{cadastrosIncompletos.length > 0 && <span className="home-nav-count danger">{cadastrosIncompletos.length}</span>}</button>
+          </div>
+          </>)}
+
+          {view === 'ofertas' && (
           <div className="tendencia-card">
             <button type="button" className="tendencia-header tendencia-header-toggle" onClick={() => setOfertasOpen(o => !o)}>
               <div className="tendencia-title"><ShoppingBag size={15} /> Ofertas ({ofertas.length})</div>
@@ -2676,6 +2699,9 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
             )}
           </div>
 
+          )}
+
+          {view === 'loja' && (
           <div className="tendencia-card">
             <button type="button" className="tendencia-header tendencia-header-toggle" onClick={() => setListagemLojaOpen(o => !o)}>
               <div className="tendencia-title"><Users size={15} /> Listagem Loja</div>
@@ -2701,6 +2727,9 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
             )}
           </div>
 
+          )}
+
+          {view === 'relatorios' && (<>
           <div className="tendencia-card">
             <button type="button" className="tendencia-header tendencia-header-toggle" onClick={() => setHistoricoMensalOpen(o => !o)}>
               <div className="tendencia-title"><TrendingUp size={15} /> Histórico Mensal</div>
@@ -2904,8 +2933,9 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
               )}
             </div>
           )}
+          </>)}
 
-          {cadastrosIncompletos.length > 0 && (
+          {view === 'incompletos' && cadastrosIncompletos.length > 0 && (
             <div className="acao-dia-section incompletos-section">
               <button className="acao-dia-header" onClick={() => setIncompletosOpen(o => !o)}>
                 <span><PhoneOff size={15} color="var(--rust)" /> Cadastro incompleto — {cadastrosIncompletos.length} cliente{cadastrosIncompletos.length > 1 ? 's' : ''}</span>
@@ -2929,6 +2959,7 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
             </div>
           )}
 
+          {view === 'carteira' && (<>
           <div className="toolbar">
             <div className="search-box">
               <Search size={15} color="var(--ink-soft)" />
@@ -3041,6 +3072,7 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
               <button className="fab ripple-host" onClick={(e) => { ripple(e); openAdd(); }}><Plus size={18} /> Novo cliente</button>
             </>
           )}
+          </>)}
 
           <AnimatePresence>
           {formOpen && (
