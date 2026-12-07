@@ -170,7 +170,7 @@ const SCRIPTS: Record<ScriptKey, ScriptDef> = {
 };
 
 /* Catálogo completo — PDF oficial da Lojas CEM (atualiza sozinho). Enviado como link no WhatsApp. */
-const CATALOGO_URL = 'https://www.lojascem.com.br/propag/tabloides/tabloideSP.pdf';
+const CATALOGO_URL = 'https://lojas-cem-p-s-venda-minha-carteira.vercel.app/catalogo-cem.pdf';
 const catalogoMsg = (nome: string) => `Oi ${firstName(nome)}! Aqui é o Felipe, das Lojas CEM 🛋️ Dá uma olhada no nosso catálogo de ofertas completo 👉 ${CATALOGO_URL}`;
 
 // prospect ainda não comprou — scripts focados em trazer pra loja e fechar negócio,
