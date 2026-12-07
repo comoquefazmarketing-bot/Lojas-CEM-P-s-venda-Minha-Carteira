@@ -277,6 +277,7 @@ type AcaoDoDia = {
   icon: typeof AlertTriangle;
   cor: string;
   prioridade: number;
+  script: ScriptDef;
 };
 
 /** resumo de contatos feitos (via WhatsApp) com um cliente — contado a partir de cada clique
@@ -1614,24 +1615,33 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
 
   const acaoDoDia: AcaoDoDia[] = useMemo(() => {
     const list: AcaoDoDia[] = [];
+    // script que combina com o cliente para os motivos "genéricos" (atraso, follow-up)
+    const scriptPadrao = (c: EnrichedCliente): ScriptDef =>
+      c.origem === 'Indicado pela loja' ? INDICADO_LOJA_SCRIPTS.parabenizacao
+      : c.status === 'PROSPECT' ? PROSPECT_SCRIPTS.abordagem
+      : SCRIPTS.posvenda;
     enriched.forEach(c => {
       const candidatos: AcaoDoDia[] = [];
       if (c.status === 'ATRASADO') {
-        candidatos.push({ cliente: c, motivo: 'Em atraso — ligar hoje', icon: AlertTriangle, cor: 'var(--rust)', prioridade: 100 });
+        candidatos.push({ cliente: c, motivo: 'Em atraso — ligar hoje', icon: AlertTriangle, cor: 'var(--rust)', prioridade: 100, script: scriptPadrao(c) });
       }
       if (c.proximo_contato && daysUntil(parseDataLocal(c.proximo_contato)) <= 0) {
         const motivoContato = c.status === 'PROSPECT' ? 'Follow-up de venda pendente' : 'Contato de pós-venda vencido';
-        candidatos.push({ cliente: c, motivo: motivoContato, icon: Clock, cor: 'var(--slate)', prioridade: 90 });
+        candidatos.push({ cliente: c, motivo: motivoContato, icon: Clock, cor: 'var(--slate)', prioridade: 90, script: scriptPadrao(c) });
       }
-      if (c.status !== 'QUITADO' && c.diasParaTermino !== null && c.diasParaTermino <= 15) {
-        candidatos.push({ cliente: c, motivo: `Carnê termina em ${c.diasParaTermino}d — oferecer recompra`, icon: Repeat, cor: 'var(--gold)', prioridade: 85 });
-      } else if (c.status !== 'QUITADO' && c.diasParaTermino !== null && c.diasParaTermino <= 30) {
-        candidatos.push({ cliente: c, motivo: `Carnê termina em ${c.diasParaTermino}d — preparar oferta`, icon: Repeat, cor: 'var(--gold)', prioridade: 70 });
+      if (c.status !== 'QUITADO' && c.diasParaTermino !== null) {
+        if (c.diasParaTermino < 0) {
+          candidatos.push({ cliente: c, motivo: `Carnê encerrado há ${Math.abs(c.diasParaTermino)}d — crédito liberado, oferecer recompra`, icon: Repeat, cor: 'var(--gold)', prioridade: 80, script: SCRIPTS.carne });
+        } else if (c.diasParaTermino <= 15) {
+          candidatos.push({ cliente: c, motivo: `Carnê termina em ${c.diasParaTermino}d — oferecer recompra`, icon: Repeat, cor: 'var(--gold)', prioridade: 85, script: SCRIPTS.carne });
+        } else if (c.diasParaTermino <= 30) {
+          candidatos.push({ cliente: c, motivo: `Carnê termina em ${c.diasParaTermino}d — preparar oferta`, icon: Repeat, cor: 'var(--gold)', prioridade: 70, script: SCRIPTS.carne });
+        }
       }
       // Carteira 2.0: notificações de aniversário e de "1 ano de compra" (evento passado)
       // foram removidas da Ação do Dia — mantemos só os gatilhos de venda/recompra.
       if (c.temperatura === 'frio' && c.status === 'ATIVO') {
-        candidatos.push({ cliente: c, motivo: `Esfriando — sem contato há ${c.diasDesdeContato}d`, icon: Snowflake, cor: 'var(--slate)', prioridade: 50 });
+        candidatos.push({ cliente: c, motivo: `Esfriando — sem contato há ${c.diasDesdeContato}d`, icon: Snowflake, cor: 'var(--slate)', prioridade: 50, script: SCRIPTS.reativacao });
       }
       if (candidatos.length) {
         candidatos.sort((a, b) => b.prioridade - a.prioridade);
@@ -2435,30 +2445,21 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
               </button>
               {acaoDoDiaOpen && (
                 <div className="acao-dia-list">
-                  {acaoDoDia.map(({ cliente, motivo, icon: Icon, cor }) => (
+                  {acaoDoDia.map(({ cliente, motivo, icon: Icon, cor, script }) => (
                     <div key={cliente.id} className="acao-dia-item">
                       <Icon size={15} color={cor} />
                       <div className="acao-dia-texto">
                         <strong>{cliente.nome}</strong> — {motivo}
                       </div>
-                      {(() => {
-                        const script = cliente.origem === 'Indicado pela loja'
-                          ? INDICADO_LOJA_SCRIPTS.parabenizacao
-                          : cliente.status === 'PROSPECT'
-                          ? PROSPECT_SCRIPTS.abordagem
-                          : SCRIPTS.posvenda;
-                        return (
-                          <a
-                            className="mini-btn wa-mini"
-                            href={waLinkWithText(cliente.telefone, script.build(cliente.nome, cliente.produto))}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={() => handleRegistrarContatoWhatsApp(cliente.id, script.label)}
-                          >
-                            <MessageCircle size={12} /> Chamar
-                          </a>
-                        );
-                      })()}
+                      <a
+                        className="mini-btn wa-mini"
+                        href={waLinkWithText(cliente.telefone, script.build(cliente.nome, cliente.produto))}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => handleRegistrarContatoWhatsApp(cliente.id, script.label)}
+                      >
+                        <MessageCircle size={12} /> Chamar
+                      </a>
                     </div>
                   ))}
                 </div>
