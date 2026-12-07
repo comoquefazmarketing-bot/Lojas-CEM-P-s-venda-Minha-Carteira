@@ -322,6 +322,45 @@ body::before {
   padding: 0 16px 100px;
 }
 
+/* ---------- Navegação por telas (Carteira 2.0) ---------- */
+.subnav {
+  position: sticky; top: 0; z-index: 35;
+  display: flex; align-items: center; gap: 10px;
+  margin: 0 -16px 14px; padding: 10px 16px;
+  background: var(--header-glass);
+  -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+  border-bottom: 1px solid var(--surface-glass-border);
+}
+.subnav-back {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--surface); border: 1px solid var(--line); color: var(--ink);
+  font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 9px; cursor: pointer;
+  font-family: 'IBM Plex Sans', sans-serif;
+}
+.subnav-back:hover { border-color: var(--gold); color: var(--gold); }
+.subnav-title { font-family: 'Fraunces', serif; font-weight: 600; font-size: 18px; }
+
+.home-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.home-nav-item {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px; position: relative;
+  background: var(--surface-glass); border: 1px solid var(--surface-glass-border); border-radius: 14px;
+  padding: 16px 14px; cursor: pointer; color: var(--ink); text-align: left;
+  font-family: 'IBM Plex Sans', sans-serif;
+  -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%);
+  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.home-nav-item:hover { transform: translateY(-2px); box-shadow: 0 10px 24px var(--shadow-ambient); border-color: var(--gold); }
+.home-nav-item:active { transform: translateY(0) scale(0.98); }
+.home-nav-item > svg { color: var(--gold); }
+.home-nav-label { font-weight: 600; font-size: 14px; line-height: 1.2; }
+.home-nav-count {
+  position: absolute; top: 12px; right: 12px; min-width: 22px; height: 22px; padding: 0 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--paper-alt); color: var(--ink-soft); border-radius: 999px;
+  font-size: 11px; font-weight: 700; font-family: 'IBM Plex Mono', monospace;
+}
+.home-nav-count.danger { background: var(--pastel-rust); color: var(--rust); }
+
 .top-header {
   display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap: wrap;
   position: sticky; top: 0; z-index: 40;

@@ -234,7 +234,7 @@ function esperar(ms: number) {
 // é passageiro e geralmente já resolve numa nova tentativa poucos segundos depois, então
 // tenta de novo em vez de já desistir e mostrar erro pro Felipe
 async function chamarGemini(systemPrompt: string, contents: unknown[], usarFerramentas = true): Promise<Response> {
-  const model = 'gemini-flash-latest';
+  const model = 'gemini-2.0-flash';
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`;
   const body = JSON.stringify({
     systemInstruction: { parts: [{ text: systemPrompt }] },
