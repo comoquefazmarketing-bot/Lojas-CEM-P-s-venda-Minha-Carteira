@@ -129,7 +129,7 @@ function daysUntilBirthday(iso: string | null): number | null {
 
 type ScriptDef = { label: string; icon: typeof MessageCircle; build: (nome: string, produto: string | null) => string };
 
-type ScriptKey = 'posvenda' | 'carne' | 'reativacao' | 'aniversario' | 'indicacao';
+type ScriptKey = 'posvenda' | 'atraso' | 'carne' | 'carneEncerrado' | 'reativacao' | 'aniversario' | 'indicacao';
 
 const SCRIPTS: Record<ScriptKey, ScriptDef> = {
   posvenda: {
@@ -137,10 +137,20 @@ const SCRIPTS: Record<ScriptKey, ScriptDef> = {
     icon: MessageCircle,
     build: (nome, produto) => `Oi ${firstName(nome)}! Aqui é o Felipe, das Lojas CEM. Passando pra saber se está tudo certo com ${produto || 'sua compra'} — qualquer coisa, pode me chamar! 😊`,
   },
+  atraso: {
+    label: 'Parcela em atraso (lembrete)',
+    icon: AlertTriangle,
+    build: (nome) => `Oi ${firstName(nome)}! Aqui é o Felipe, das Lojas CEM. Passando só pra lembrar com carinho que sua parcela está em aberto 😊 Se precisar de ajuda pra regularizar ou combinar uma data, é só me chamar que a gente dá um jeito juntos!`,
+  },
   carne: {
     label: 'Carnê acabando (recompra)',
     icon: Repeat,
     build: (nome) => `Oi ${firstName(nome)}! Aqui é o Felipe, das Lojas CEM. Vi aqui que seu carnê tá quase no fim 🎉 Isso significa que seu crédito na loja já libera de novo. Quer que eu separe umas novidades pra você dar uma olhada?`,
+  },
+  carneEncerrado: {
+    label: 'Carnê já quitado (crédito liberado)',
+    icon: Repeat,
+    build: (nome) => `Oi ${firstName(nome)}! Aqui é o Felipe, das Lojas CEM. Parabéns, seu carnê já tá quitadinho 🎉 Isso significa que seu crédito na loja já está liberado de novo. Quer que eu separe umas novidades pra você dar uma olhada?`,
   },
   reativacao: {
     label: 'Reativação (sumiu)',
@@ -1623,7 +1633,8 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
     enriched.forEach(c => {
       const candidatos: AcaoDoDia[] = [];
       if (c.status === 'ATRASADO') {
-        candidatos.push({ cliente: c, motivo: 'Em atraso — ligar hoje', icon: AlertTriangle, cor: 'var(--rust)', prioridade: 100, script: scriptPadrao(c) });
+        const scriptAtraso = (c.origem === 'Indicado pela loja' || c.status === 'PROSPECT') ? scriptPadrao(c) : SCRIPTS.atraso;
+        candidatos.push({ cliente: c, motivo: 'Em atraso — ligar hoje', icon: AlertTriangle, cor: 'var(--rust)', prioridade: 100, script: scriptAtraso });
       }
       if (c.proximo_contato && daysUntil(parseDataLocal(c.proximo_contato)) <= 0) {
         const motivoContato = c.status === 'PROSPECT' ? 'Follow-up de venda pendente' : 'Contato de pós-venda vencido';
@@ -1631,7 +1642,7 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
       }
       if (c.status !== 'QUITADO' && c.diasParaTermino !== null) {
         if (c.diasParaTermino < 0) {
-          candidatos.push({ cliente: c, motivo: `Carnê encerrado há ${Math.abs(c.diasParaTermino)}d — crédito liberado, oferecer recompra`, icon: Repeat, cor: 'var(--gold)', prioridade: 80, script: SCRIPTS.carne });
+          candidatos.push({ cliente: c, motivo: `Carnê encerrado há ${Math.abs(c.diasParaTermino)}d — crédito liberado, oferecer recompra`, icon: Repeat, cor: 'var(--gold)', prioridade: 80, script: SCRIPTS.carneEncerrado });
         } else if (c.diasParaTermino <= 15) {
           candidatos.push({ cliente: c, motivo: `Carnê termina em ${c.diasParaTermino}d — oferecer recompra`, icon: Repeat, cor: 'var(--gold)', prioridade: 85, script: SCRIPTS.carne });
         } else if (c.diasParaTermino <= 30) {
