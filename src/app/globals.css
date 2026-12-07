@@ -317,6 +317,8 @@ body::before {
 /* ---------- App shell ---------- */
 .carteira-app {
   min-height: 100vh;
+  max-width: 880px;
+  margin: 0 auto;
   padding: 0 16px 100px;
 }
 
@@ -1205,8 +1207,34 @@ body::before {
 
 /* ---- toques maiores em telas pequenas (F19) ---- */
 @media (max-width: 640px) {
-  .icon-btn { min-width:36px; min-height:36px; }
-  .close-btn { min-width:32px; min-height:32px; }
+  /* cabeçalho compacto */
+  .carteira-app { padding: 0 12px 96px; }
+  .top-header { margin: 0 -12px 14px; padding: 14px 12px 12px; }
+  .title { font-size: 22px; }
+  .header-logo { height: 30px; margin-bottom: 6px; }
+  .header-actions { gap: 6px; }
+  .backup-btn, .logout-btn { padding: 8px 10px; }
+
+  /* alvos de toque confortáveis */
+  .icon-btn { min-width:40px; min-height:40px; }
+  .close-btn { min-width:36px; min-height:36px; }
+  .mini-btn { padding: 9px 12px; font-size: 12.5px; }
+  .chip { padding: 9px 14px; font-size: 12.5px; }
+  .wa-menu { min-width: 240px; }
+  .wa-menu-item { padding: 11px 10px; font-size: 13.5px; }
+
+  /* cartões em coluna única, com mais respiro */
+  .card { padding: 16px; }
+  .card-grid { grid-template-columns: 1fr; gap: 10px; }
+  .card-actions { flex-wrap: wrap; row-gap: 8px; }
+  .card-nome { font-size: 16px; }
+
+  /* fluxo do dia em foco */
+  .acao-dia-item { padding: 10px 12px; gap: 10px; }
+  .acao-dia-texto { font-size: 13px; }
+
+  /* busca ocupa a largura toda */
+  .search-box { flex: 1 1 100%; }
 }
 
 .loading-msg { text-align:center; padding:60px; color:var(--ink-soft); font-family:'IBM Plex Mono',monospace; font-size:13px; }
