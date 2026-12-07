@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   if (!imagemBase64 || !mimeType) return new Response('Imagem ausente', { status: 400 });
 
   try {
-    const model = 'gemini-2.0-flash';
+    const model = 'gemini-flash-lite-latest';
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`,
       {
