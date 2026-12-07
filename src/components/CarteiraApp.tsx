@@ -1633,7 +1633,7 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
     enriched.forEach(c => {
       const candidatos: AcaoDoDia[] = [];
       if (c.status === 'ATRASADO') {
-        const scriptAtraso = (c.origem === 'Indicado pela loja' || c.status === 'PROSPECT') ? scriptPadrao(c) : SCRIPTS.atraso;
+        const scriptAtraso = c.origem === 'Indicado pela loja' ? scriptPadrao(c) : SCRIPTS.atraso;
         candidatos.push({ cliente: c, motivo: 'Em atraso — ligar hoje', icon: AlertTriangle, cor: 'var(--rust)', prioridade: 100, script: scriptAtraso });
       }
       if (c.proximo_contato && daysUntil(parseDataLocal(c.proximo_contato)) <= 0) {
