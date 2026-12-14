@@ -1644,12 +1644,32 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
       .slice(0, 15),
   [enriched]);
 
+  // Quem já foi chamado na Lista Prime sai dela na hora (guardado no aparelho por 7 dias,
+  // além do último contato salvo no banco), pra ninguém receber a mensagem duas vezes.
+  const [chamadosPrime, setChamadosPrime] = useState<Record<string, number>>({});
+  useEffect(() => {
+    try {
+      const salvo = JSON.parse(localStorage.getItem('lista-prime-chamados') || '{}') as Record<string, number>;
+      const limite = Date.now() - 7 * 864e5;
+      setChamadosPrime(Object.fromEntries(Object.entries(salvo).filter(([, t]) => t > limite)));
+    } catch { /* sem armazenamento */ }
+  }, []);
+  function marcarChamadoPrime(id: string) {
+    setChamadosPrime(prev => {
+      const novo = { ...prev, [id]: Date.now() };
+      try { localStorage.setItem('lista-prime-chamados', JSON.stringify(novo)); } catch { /* sem armazenamento */ }
+      return novo;
+    });
+  }
+
   // Lista Prime: o dinheiro de verdade — crédito liberado, carnê terminando e VIPs.
   // Liberada pra Parceira de Vendas depois que ela zera a lista de aquecimento.
   const listaPrime = useMemo(() => {
     const out: { cliente: EnrichedCliente; motivo: string; script: ScriptDef }[] = [];
     enriched.forEach(c => {
       if (c.status === 'ATRASADO' || !c.telefone) return;
+      // já chamado nos últimos 7 dias: sai da lista
+      if (chamadosPrime[c.id] || (c.ultimo_contato && daysSince(c.ultimo_contato) < 7)) return;
       if (c.diasParaTermino !== null && c.diasParaTermino <= 0) {
         out.push({ cliente: c, motivo: 'Crédito liberado 🎄', script: SCRIPTS.carneEncerrado });
       } else if (c.diasParaTermino !== null && c.diasParaTermino <= 30) {
@@ -1659,7 +1679,7 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
       }
     });
     return out.slice(0, 40);
-  }, [enriched]);
+  }, [enriched, chamadosPrime]);
 
   const acaoDoDia: AcaoDoDia[] = useMemo(() => {
     const list: AcaoDoDia[] = [];
@@ -3154,7 +3174,7 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
                           href={waLinkWithText(cliente.telefone, script.build(cliente.nome, cliente.produto))}
                           target="_blank"
                           rel="noopener noreferrer"
-                          onClick={() => handleRegistrarContatoWhatsApp(cliente.id, script.label)}
+                          onClick={() => { marcarChamadoPrime(cliente.id); handleRegistrarContatoWhatsApp(cliente.id, script.label); }}
                         >
                           <MessageCircle size={12} /> Chamar
                         </a>
