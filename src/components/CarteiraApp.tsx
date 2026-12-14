@@ -129,13 +129,15 @@ function daysUntilBirthday(iso: string | null): number | null {
 
 type ScriptDef = { label: string; icon: typeof MessageCircle; build: (nome: string, produto: string | null) => string };
 
-type ScriptKey = 'posvenda' | 'atraso' | 'carne' | 'carneEncerrado' | 'reativacao' | 'aniversario' | 'indicacao';
+type ScriptKey = 'posvenda' | 'atraso' | 'carne' | 'carneEncerrado' | 'reativacao' | 'aniversario' | 'indicacao' | 'entrega';
+
+const HORARIO_ESPECIAL = ' ⏰ Ah, e esse mês tô em horário especial, das 12h45 às 22h — as condições de Natal são comigo, então me procura direto que eu garanto pra você!';
 
 const SCRIPTS: Record<ScriptKey, ScriptDef> = {
   posvenda: {
-    label: 'Pós-venda (satisfação)',
+    label: 'Pós-venda + Natal',
     icon: MessageCircle,
-    build: (nome, produto) => `Oi ${firstName(nome)}! Aqui é o Felipe, das Lojas CEM. Passando pra saber se está tudo certo com ${produto || 'sua compra'} — qualquer coisa, pode me chamar! 😊`,
+    build: (nome, produto) => `Oi ${firstName(nome)}! Aqui é o Felipe, das Lojas CEM. Tudo certo com ${produto || 'sua compra'}? 🎄 Aproveito pra avisar que as condições de Natal tão ótimas — se quiser presentear alguém ou completar algo aí em casa, me fala que eu te ajudo a escolher.${HORARIO_ESPECIAL}`,
   },
   atraso: {
     label: 'Parcela em atraso (lembrete)',
@@ -143,19 +145,19 @@ const SCRIPTS: Record<ScriptKey, ScriptDef> = {
     build: (nome) => `Oi ${firstName(nome)}! Aqui é o Felipe, das Lojas CEM. Passando só pra lembrar com carinho que sua parcela está em aberto 😊 Se precisar de ajuda pra regularizar ou combinar uma data, é só me chamar que a gente dá um jeito juntos!`,
   },
   carne: {
-    label: 'Carnê acabando (recompra)',
+    label: 'Carnê terminando (Natal)',
     icon: Repeat,
-    build: (nome) => `Oi ${firstName(nome)}! Aqui é o Felipe, das Lojas CEM. Vi aqui que seu carnê tá quase no fim 🎉 Isso significa que seu crédito na loja já libera de novo. Quer que eu separe umas novidades pra você dar uma olhada?`,
+    build: (nome) => `Oi ${firstName(nome)}! Felipe da CEM 🎄 Vi aqui que seu carnê tá quase no fim — seu crédito na loja já vai liberando bem na hora do Natal. Quer que eu já deixe algo separado pra você garantir antes de acabar o estoque de fim de ano?${HORARIO_ESPECIAL}`,
   },
   carneEncerrado: {
-    label: 'Carnê já quitado (crédito liberado)',
+    label: 'Crédito liberado (Natal)',
     icon: Repeat,
-    build: (nome) => `Oi ${firstName(nome)}! Aqui é o Felipe, das Lojas CEM. Parabéns, seu carnê já tá quitadinho 🎉 Isso significa que seu crédito na loja já está liberado de novo. Quer que eu separe umas novidades pra você dar uma olhada?`,
+    build: (nome) => `Oi ${firstName(nome)}! Aqui é o Felipe, das Lojas CEM 🎄 Boa notícia de Natal: seu carnê já tá quitadinho, então seu crédito na loja já está liberado de novo! Vai presentear alguém esse ano ou renovar algo aí em casa?${HORARIO_ESPECIAL}`,
   },
   reativacao: {
-    label: 'Reativação (sumiu)',
+    label: 'Reativação (Natal)',
     icon: Zap,
-    build: (nome) => `Oi ${firstName(nome)}, tudo bem? Aqui é o Felipe, das Lojas CEM. Faz um tempo que a gente não troca uma ideia! Tô com umas condições boas na loja essa semana, passa aqui ou me chama que te conto 😉`,
+    build: (nome) => `Oi ${firstName(nome)}, quanto tempo! Aqui é o Felipe, das Lojas CEM 🎄 Fim de ano eu sempre lembro dos clientes que me ajudaram a crescer — você é um deles. Tá precisando de algo pra casa ou pra presentear nesse Natal? Chegou bastante novidade boa.${HORARIO_ESPECIAL}`,
   },
   aniversario: {
     label: 'Aniversário',
@@ -163,9 +165,14 @@ const SCRIPTS: Record<ScriptKey, ScriptDef> = {
     build: (nome) => `Parabéns, ${firstName(nome)}! 🎉🎂 Aqui é o Felipe, das Lojas CEM, e toda a equipe te deseja um ano incrível. E já separei uma condição especial de aniversário pra você, se quiser dar uma olhada!`,
   },
   indicacao: {
-    label: 'Pedido de indicação',
+    label: 'Pedido de indicação (Natal)',
     icon: Handshake,
-    build: (nome) => `Oi ${firstName(nome)}! Aqui é o Felipe, das Lojas CEM. Fico muito feliz que você é cliente da gente 🙏 Se você conhecer alguém que tá precisando de algo pra casa, me indica? Cuido super bem de quem você mandar!`,
+    build: (nome) => `Oi ${firstName(nome)}! Aqui é o Felipe, das Lojas CEM. Fico muito feliz que você é cliente da gente 🙏 Esse Natal, se você conhece alguém querendo dar um presente bom, me passa o contato que eu cuido da pessoa com o mesmo carinho que cuidei de você!${HORARIO_ESPECIAL}`,
+  },
+  entrega: {
+    label: 'Entrega antes do Natal 🎄',
+    icon: Clock,
+    build: (nome, produto) => `Oi ${firstName(nome)}! Passando rápido: pra chegar certinho antes do Natal, o ideal é já ir fechando. Se você quiser garantir ${produto ? `o(a) ${produto}` : 'o que a gente conversou'}, eu seguro pra você agora e já encaminho a entrega. Fecho pra você?${HORARIO_ESPECIAL}`,
   },
 };
 
