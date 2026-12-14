@@ -765,11 +765,11 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
   const [metaInput, setMetaInput] = useState('');
   const [metaDetalhesOpen, setMetaDetalhesOpen] = useState(false);
   const [acaoDoDiaOpen, setAcaoDoDiaOpen] = useState(true);
-  type ViewKey = 'home' | 'carteira' | 'ofertas' | 'loja' | 'relatorios' | 'incompletos';
+  type ViewKey = 'home' | 'carteira' | 'ofertas' | 'loja' | 'relatorios' | 'incompletos' | 'assistente';
   const [view, setView] = useState<ViewKey>('home');
   const goView = useCallback((v: ViewKey) => { setView(v); if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }, []);
   const goHome = useCallback(() => goView('home'), [goView]);
-  const VIEW_TITLES: Record<ViewKey, string> = { home: 'Início', carteira: 'Clientes', ofertas: 'Ofertas', loja: 'Listagem Loja', relatorios: 'Relatórios', incompletos: 'Cadastro incompleto' };
+  const VIEW_TITLES: Record<ViewKey, string> = { home: 'Início', carteira: 'Clientes', ofertas: 'Ofertas', loja: 'Listagem Loja', relatorios: 'Relatórios', incompletos: 'Cadastro incompleto', assistente: 'Parceira de Vendas' };
   const [oportunidadesExcluidas, setOportunidadesExcluidas] = useState<Set<string>>(new Set());
   const [interacoes, setInteracoes] = useState<Interacao[]>([]);
   const [interacoesResumo, setInteracoesResumo] = useState<{ cliente_id: string; nota: string; data: string }[]>([]);
@@ -1634,6 +1634,15 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
     enriched.forEach(c => map.set(c.id, c));
     return map;
   }, [enriched]);
+
+  // Lista da Parceira de Vendas: contatos FRIOS, sem VIP e sem atraso (baixo risco),
+  // curta (até 15) pra ela começar sem poder queimar cliente bom.
+  const listaAssistente: EnrichedCliente[] = useMemo(() =>
+    enriched
+      .filter(c => c.temperatura === 'frio' && !c.isVip && c.status !== 'ATRASADO' && !!c.telefone)
+      .sort((a, b) => (b.diasDesdeContato ?? 0) - (a.diasDesdeContato ?? 0))
+      .slice(0, 15),
+  [enriched]);
 
   const acaoDoDia: AcaoDoDia[] = useMemo(() => {
     const list: AcaoDoDia[] = [];
@@ -2523,6 +2532,7 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
             <button type="button" className="home-nav-item" onClick={() => goView('loja')}><Store size={20} /><span className="home-nav-label">Listagem Loja</span></button>
             <button type="button" className="home-nav-item" onClick={() => goView('relatorios')}><BarChart3 size={20} /><span className="home-nav-label">Relatórios</span></button>
             <button type="button" className="home-nav-item" onClick={() => goView('incompletos')}><PhoneOff size={20} /><span className="home-nav-label">Cadastro incompleto</span>{cadastrosIncompletos.length > 0 && <span className="home-nav-count danger">{cadastrosIncompletos.length}</span>}</button>
+            <button type="button" className="home-nav-item" onClick={() => goView('assistente')}><Handshake size={20} /><span className="home-nav-label">Parceira de Vendas</span><span className="home-nav-count">{listaAssistente.length}</span></button>
           </div>
           </>)}
 
@@ -3080,6 +3090,36 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
             </>
           )}
           </>)}
+
+          {view === 'assistente' && (
+          <div className="assistente-view">
+            <div className="assistente-intro">
+              <strong>Olá! 🎄 Esses são seus contatos de hoje.</strong>
+              <p>Toque em <b>Chamar</b> em cada pessoa — a mensagem já vem prontinha e sai do número do Felipe. Mande um por um, com calma. Quando a lista acabar, acabou o dia. 💪</p>
+            </div>
+            {listaAssistente.length === 0 ? (
+              <p className="assistente-vazio">Nenhum contato pendente agora. Avisa o Felipe que você já mandou todos! 😊</p>
+            ) : (
+              <div className="acao-dia-list">
+                {listaAssistente.map((c) => (
+                  <div key={c.id} className="acao-dia-item">
+                    <Snowflake size={15} color="var(--slate)" />
+                    <div className="acao-dia-texto"><strong>{c.nome}</strong> — faz um tempo que não falamos</div>
+                    <a
+                      className="mini-btn wa-mini"
+                      href={waLinkWithText(c.telefone, SCRIPTS.reativacao.build(c.nome, c.produto))}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => handleRegistrarContatoWhatsApp(c.id, 'Reativação (Natal)')}
+                    >
+                      <MessageCircle size={12} /> Chamar
+                    </a>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          )}
 
           <AnimatePresence>
           {formOpen && (

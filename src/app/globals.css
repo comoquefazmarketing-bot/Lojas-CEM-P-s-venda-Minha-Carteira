@@ -361,6 +361,15 @@ body::before {
 }
 .home-nav-count.danger { background: var(--pastel-rust); color: var(--rust); }
 
+/* ---------- Tela da Parceira de Vendas (assistente) ---------- */
+.assistente-intro {
+  background: var(--surface-glass); border: 1px solid var(--surface-glass-border);
+  border-radius: 14px; padding: 16px; margin-bottom: 14px;
+}
+.assistente-intro strong { display: block; font-size: 16px; margin-bottom: 6px; }
+.assistente-intro p { color: var(--ink-soft); font-size: 14px; line-height: 1.45; margin: 0; }
+.assistente-vazio { color: var(--ink-soft); text-align: center; padding: 28px 12px; }
+
 .top-header {
   display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap: wrap;
   position: sticky; top: 0; z-index: 40;
