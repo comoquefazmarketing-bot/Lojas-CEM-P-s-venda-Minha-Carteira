@@ -1644,6 +1644,23 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
       .slice(0, 15),
   [enriched]);
 
+  // Lista Prime: o dinheiro de verdade — crédito liberado, carnê terminando e VIPs.
+  // Liberada pra Parceira de Vendas depois que ela zera a lista de aquecimento.
+  const listaPrime = useMemo(() => {
+    const out: { cliente: EnrichedCliente; motivo: string; script: ScriptDef }[] = [];
+    enriched.forEach(c => {
+      if (c.status === 'ATRASADO' || !c.telefone) return;
+      if (c.diasParaTermino !== null && c.diasParaTermino <= 0) {
+        out.push({ cliente: c, motivo: 'Crédito liberado 🎄', script: SCRIPTS.carneEncerrado });
+      } else if (c.diasParaTermino !== null && c.diasParaTermino <= 30) {
+        out.push({ cliente: c, motivo: 'Carnê terminando', script: SCRIPTS.carne });
+      } else if (c.isVip) {
+        out.push({ cliente: c, motivo: 'Cliente VIP ⭐', script: SCRIPTS.posvenda });
+      }
+    });
+    return out.slice(0, 40);
+  }, [enriched]);
+
   const acaoDoDia: AcaoDoDia[] = useMemo(() => {
     const list: AcaoDoDia[] = [];
     // script que combina com o cliente para os motivos "genéricos" (atraso, follow-up)
@@ -3093,30 +3110,59 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
 
           {view === 'assistente' && (
           <div className="assistente-view">
-            <div className="assistente-intro">
-              <strong>Olá! 🎄 Esses são seus contatos de hoje.</strong>
-              <p>Toque em <b>Chamar</b> em cada pessoa — a mensagem já vem prontinha e sai do número do Felipe. Mande um por um, com calma. Quando a lista acabar, acabou o dia. 💪</p>
-            </div>
-            {listaAssistente.length === 0 ? (
-              <p className="assistente-vazio">Nenhum contato pendente agora. Avisa o Felipe que você já mandou todos! 😊</p>
+            {listaAssistente.length > 0 ? (
+              <>
+                <div className="assistente-intro">
+                  <strong>Olá! 🎄 Esses são seus contatos de aquecimento.</strong>
+                  <p>Toque em <b>Chamar</b> em cada pessoa — a mensagem já vem prontinha e sai do número do Felipe. Mande um por um, com calma. Quando essa lista zerar, libera a <b>Lista Prime</b> 🎁</p>
+                </div>
+                <div className="acao-dia-list">
+                  {listaAssistente.map((c) => (
+                    <div key={c.id} className="acao-dia-item">
+                      <Snowflake size={15} color="var(--slate)" />
+                      <div className="acao-dia-texto"><strong>{c.nome}</strong> — faz um tempo que não falamos</div>
+                      <a
+                        className="mini-btn wa-mini"
+                        href={waLinkWithText(c.telefone, SCRIPTS.reativacao.build(c.nome, c.produto))}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => handleRegistrarContatoWhatsApp(c.id, 'Reativação (Natal)')}
+                      >
+                        <MessageCircle size={12} /> Chamar
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              </>
             ) : (
-              <div className="acao-dia-list">
-                {listaAssistente.map((c) => (
-                  <div key={c.id} className="acao-dia-item">
-                    <Snowflake size={15} color="var(--slate)" />
-                    <div className="acao-dia-texto"><strong>{c.nome}</strong> — faz um tempo que não falamos</div>
-                    <a
-                      className="mini-btn wa-mini"
-                      href={waLinkWithText(c.telefone, SCRIPTS.reativacao.build(c.nome, c.produto))}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => handleRegistrarContatoWhatsApp(c.id, 'Reativação (Natal)')}
-                    >
-                      <MessageCircle size={12} /> Chamar
-                    </a>
+              <>
+                <div className="assistente-festa">
+                  <div className="assistente-festa-emoji">🎉🦃</div>
+                  <strong>Arrasou! Você zerou a lista de aquecimento!</strong>
+                  <p>Agora é a <b>Lista Prime</b> — é daqui que sai o dinheiro do peru de Natal! Bora vender de verdade. 💪🎄</p>
+                </div>
+                {listaPrime.length === 0 ? (
+                  <p className="assistente-vazio">Tudo em dia por aqui! Avisa o Felipe. 😊</p>
+                ) : (
+                  <div className="acao-dia-list">
+                    {listaPrime.map(({ cliente, motivo, script }) => (
+                      <div key={cliente.id} className="acao-dia-item">
+                        <Star size={15} color="var(--gold)" />
+                        <div className="acao-dia-texto"><strong>{cliente.nome}</strong> — {motivo}</div>
+                        <a
+                          className="mini-btn wa-mini"
+                          href={waLinkWithText(cliente.telefone, script.build(cliente.nome, cliente.produto))}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => handleRegistrarContatoWhatsApp(cliente.id, script.label)}
+                        >
+                          <MessageCircle size={12} /> Chamar
+                        </a>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                )}
+              </>
             )}
           </div>
           )}

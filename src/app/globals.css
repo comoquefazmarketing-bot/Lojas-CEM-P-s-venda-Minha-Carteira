@@ -369,6 +369,14 @@ body::before {
 .assistente-intro strong { display: block; font-size: 16px; margin-bottom: 6px; }
 .assistente-intro p { color: var(--ink-soft); font-size: 14px; line-height: 1.45; margin: 0; }
 .assistente-vazio { color: var(--ink-soft); text-align: center; padding: 28px 12px; }
+.assistente-festa {
+  text-align: center; padding: 22px 16px; margin-bottom: 14px; border-radius: 16px;
+  background: linear-gradient(135deg, var(--pastel-gold, rgba(212,175,55,.18)), var(--surface-glass));
+  border: 1px solid var(--gold);
+}
+.assistente-festa-emoji { font-size: 40px; line-height: 1; margin-bottom: 8px; }
+.assistente-festa strong { display: block; font-size: 17px; margin-bottom: 6px; }
+.assistente-festa p { color: var(--ink-soft); font-size: 14px; line-height: 1.45; margin: 0; }
 
 .top-header {
   display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap: wrap;
