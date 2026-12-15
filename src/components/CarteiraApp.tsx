@@ -20,6 +20,7 @@ import {
   analisarItemProduto,
 } from '@/lib/produtos';
 import { HelpTip } from '@/components/HelpTip';
+import { OfertasCatalogo } from '@/components/OfertasCatalogo';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { OnboardingTour } from '@/components/OnboardingTour';
 
@@ -2573,7 +2574,7 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
           </div>
           </>)}
 
-          {view === 'ofertas' && (
+          {view === 'ofertas' && (<>
           <div className="tendencia-card">
             <button type="button" className="tendencia-header tendencia-header-toggle" onClick={() => setOfertasOpen(o => !o)}>
               <div className="tendencia-title"><ShoppingBag size={15} /> Ofertas ({ofertas.length})</div>
@@ -2752,7 +2753,13 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
               </div>
             )}
           </div>
-
+          <OfertasCatalogo
+            clients={clients}
+            catalogoUrl={CATALOGO_URL}
+            compativeis={clientesCompativeisComOferta}
+            enviarWhatsApp={(c, texto) => window.open(waLinkWithText(c.telefone, texto), '_blank')}
+          />
+          </>
           )}
 
           {view === 'loja' && (
