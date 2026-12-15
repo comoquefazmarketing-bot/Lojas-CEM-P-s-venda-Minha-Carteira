@@ -81,48 +81,48 @@ export function OfertasCatalogo({ clients, catalogoUrl, compativeis, enviarWhats
   const [busca, setBusca] = useState('');
   const [expandida, setExpandida] = useState<number | null>(null);
   const [outroCliente, setOutroCliente] = useState<Record<number, string>>({});
-  // Foto junto com a mensagem: no celular, o compartilhamento do sistema manda
-  // a foto e o texto juntos pro WhatsApp. No computador (WhatsApp Web) isso não
-  // existe, então lá segue o link de texto que abre direto a conversa do cliente.
-  const [podeMandarFoto, setPodeMandarFoto] = useState(false);
-  const fotos = useRef<Map<string, File>>(new Map());
+  // Foto junto com a mensagem: o link do WhatsApp só leva texto, então o botão
+  // copia a foto (PNG) pra área de transferência e abre a conversa do cliente
+  // com o texto pronto. Na conversa é só colar a foto. (O compartilhamento do
+  // sistema foi testado no iPhone com WhatsApp Business e não funcionou.)
+  const [podeCopiarFoto, setPodeCopiarFoto] = useState(false);
+  const fotos = useRef<Map<string, Blob>>(new Map());
 
   useEffect(() => {
-    try {
-      const toque = window.matchMedia('(pointer: coarse)').matches;
-      const teste = new File([new Blob()], 'teste.jpg', { type: 'image/jpeg' });
-      setPodeMandarFoto(toque && typeof navigator.canShare === 'function' && navigator.canShare({ files: [teste] }));
-    } catch {
-      setPodeMandarFoto(false);
-    }
+    setPodeCopiarFoto(
+      typeof window !== 'undefined' &&
+        typeof window.ClipboardItem === 'function' &&
+        typeof navigator.clipboard?.write === 'function',
+    );
   }, []);
 
-  // baixa a foto quando a oferta é aberta, pra o compartilhamento sair na hora
-  // do toque (o celular só deixa compartilhar logo depois de um toque)
+  // prepara a foto em PNG quando a oferta é aberta: a cópia precisa sair na hora
+  // do toque, sem esperar download
   useEffect(() => {
-    if (!podeMandarFoto || expandida === null || !ofertas) return;
+    if (!podeCopiarFoto || expandida === null || !ofertas) return;
     const o = ofertas[expandida];
     if (!o?.imagem || fotos.current.has(o.imagem)) return;
     const caminho = o.imagem;
-    fetch(caminho)
-      .then(r => (r.ok ? r.blob() : Promise.reject()))
-      .then(b => {
-        const nome = (normalizeText(o.produto).replace(/[^a-z0-9]+/g, '-').slice(0, 40) || 'oferta') + '.jpg';
-        fotos.current.set(caminho, new File([b], nome, { type: 'image/jpeg' }));
-      })
-      .catch(() => {});
-  }, [podeMandarFoto, expandida, ofertas]);
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      canvas.getContext('2d')?.drawImage(img, 0, 0);
+      canvas.toBlob(b => { if (b) fotos.current.set(caminho, b); }, 'image/png');
+    };
+    img.src = caminho;
+  }, [podeCopiarFoto, expandida, ofertas]);
 
   function enviar(o: OfertaCatalogo, c: Cliente) {
     const texto = mensagem(o, c.nome, catalogoUrl);
     const foto = o.imagem ? fotos.current.get(o.imagem) : undefined;
-    if (podeMandarFoto && foto && navigator.canShare?.({ files: [foto], text: texto })) {
-      // cópia do texto, caso o WhatsApp do aparelho mande só a foto
-      navigator.clipboard?.writeText(texto).catch(() => {});
-      navigator.share({ files: [foto], text: texto }).catch(err => {
-        if ((err as Error)?.name !== 'AbortError') enviarWhatsApp(c, texto);
-      });
-      return;
+    if (podeCopiarFoto && foto) {
+      try {
+        navigator.clipboard.write([new ClipboardItem({ 'image/png': foto })]).catch(() => {});
+      } catch {
+        // sem cópia da foto: segue só com o texto
+      }
     }
     enviarWhatsApp(c, texto);
   }
@@ -226,6 +226,11 @@ export function OfertasCatalogo({ clients, catalogoUrl, compativeis, enviarWhats
                           <div className="oferta-obs" style={{ marginTop: 8 }}>Oferta encerrada, não dá pra mandar pro cliente por esse preço.</div>
                         ) : (
                           <>
+                            {podeCopiarFoto && o.imagem && (
+                              <div className="oferta-obs" style={{ marginTop: 8 }}>
+                                Ao tocar em WhatsApp, a foto já fica copiada: na conversa, toque e segure no campo de mensagem e escolha Colar.
+                              </div>
+                            )}
                             {comb.length > 0 && (
                               <>
                                 <div className="oferta-clientes-title" style={{ marginTop: 10 }}>Combina com:</div>
@@ -236,7 +241,7 @@ export function OfertasCatalogo({ clients, catalogoUrl, compativeis, enviarWhats
                                       <span className="duplicado-status">{STATUS[c.status]?.label || c.status}</span>
                                     </div>
                                     <button type="button" className="duplicado-btn merge" onClick={() => enviar(o, c)}>
-                                      <MessageCircle size={12} /> {podeMandarFoto && o.imagem ? 'WhatsApp + foto' : 'WhatsApp'}
+                                      <MessageCircle size={12} /> WhatsApp
                                     </button>
                                   </div>
                                 ))}
