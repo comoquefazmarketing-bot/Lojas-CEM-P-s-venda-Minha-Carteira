@@ -4,7 +4,7 @@
 // Os dados ficam em public/ofertas-natal.json (gerado da planilha de ofertas),
 // sem passar pelo banco: é só leitura, não mexe na tabela `ofertas`.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Download, MessageCircle, Search, ShoppingBag } from 'lucide-react';
 import { Cliente, STATUS } from '@/types';
 import { normalizeText } from '@/lib/produtos';
@@ -81,6 +81,51 @@ export function OfertasCatalogo({ clients, catalogoUrl, compativeis, enviarWhats
   const [busca, setBusca] = useState('');
   const [expandida, setExpandida] = useState<number | null>(null);
   const [outroCliente, setOutroCliente] = useState<Record<number, string>>({});
+  // Foto junto com a mensagem: no celular, o compartilhamento do sistema manda
+  // a foto e o texto juntos pro WhatsApp. No computador (WhatsApp Web) isso não
+  // existe, então lá segue o link de texto que abre direto a conversa do cliente.
+  const [podeMandarFoto, setPodeMandarFoto] = useState(false);
+  const fotos = useRef<Map<string, File>>(new Map());
+
+  useEffect(() => {
+    try {
+      const toque = window.matchMedia('(pointer: coarse)').matches;
+      const teste = new File([new Blob()], 'teste.jpg', { type: 'image/jpeg' });
+      setPodeMandarFoto(toque && typeof navigator.canShare === 'function' && navigator.canShare({ files: [teste] }));
+    } catch {
+      setPodeMandarFoto(false);
+    }
+  }, []);
+
+  // baixa a foto quando a oferta é aberta, pra o compartilhamento sair na hora
+  // do toque (o celular só deixa compartilhar logo depois de um toque)
+  useEffect(() => {
+    if (!podeMandarFoto || expandida === null || !ofertas) return;
+    const o = ofertas[expandida];
+    if (!o?.imagem || fotos.current.has(o.imagem)) return;
+    const caminho = o.imagem;
+    fetch(caminho)
+      .then(r => (r.ok ? r.blob() : Promise.reject()))
+      .then(b => {
+        const nome = (normalizeText(o.produto).replace(/[^a-z0-9]+/g, '-').slice(0, 40) || 'oferta') + '.jpg';
+        fotos.current.set(caminho, new File([b], nome, { type: 'image/jpeg' }));
+      })
+      .catch(() => {});
+  }, [podeMandarFoto, expandida, ofertas]);
+
+  function enviar(o: OfertaCatalogo, c: Cliente) {
+    const texto = mensagem(o, c.nome, catalogoUrl);
+    const foto = o.imagem ? fotos.current.get(o.imagem) : undefined;
+    if (podeMandarFoto && foto && navigator.canShare?.({ files: [foto], text: texto })) {
+      // cópia do texto, caso o WhatsApp do aparelho mande só a foto
+      navigator.clipboard?.writeText(texto).catch(() => {});
+      navigator.share({ files: [foto], text: texto }).catch(err => {
+        if ((err as Error)?.name !== 'AbortError') enviarWhatsApp(c, texto);
+      });
+      return;
+    }
+    enviarWhatsApp(c, texto);
+  }
   const hoje = hojeSP();
 
   useEffect(() => {
@@ -190,8 +235,8 @@ export function OfertasCatalogo({ clients, catalogoUrl, compativeis, enviarWhats
                                       <span className="duplicado-nome">{c.nome}</span>
                                       <span className="duplicado-status">{STATUS[c.status]?.label || c.status}</span>
                                     </div>
-                                    <button type="button" className="duplicado-btn merge" onClick={() => enviarWhatsApp(c, mensagem(o, c.nome, catalogoUrl))}>
-                                      <MessageCircle size={12} /> WhatsApp
+                                    <button type="button" className="duplicado-btn merge" onClick={() => enviar(o, c)}>
+                                      <MessageCircle size={12} /> {podeMandarFoto && o.imagem ? 'WhatsApp + foto' : 'WhatsApp'}
                                     </button>
                                   </div>
                                 ))}
@@ -214,7 +259,7 @@ export function OfertasCatalogo({ clients, catalogoUrl, compativeis, enviarWhats
                                 disabled={!outroCliente[idx]}
                                 onClick={() => {
                                   const c = clients.find(x => x.id === outroCliente[idx]);
-                                  if (c) enviarWhatsApp(c, mensagem(o, c.nome, catalogoUrl));
+                                  if (c) enviar(o, c);
                                 }}
                               >
                                 Enviar
