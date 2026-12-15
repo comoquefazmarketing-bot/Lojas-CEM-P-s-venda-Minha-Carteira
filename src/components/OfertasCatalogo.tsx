@@ -5,7 +5,7 @@
 // sem passar pelo banco: é só leitura, não mexe na tabela `ofertas`.
 
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, MessageCircle, Search, ShoppingBag } from 'lucide-react';
+import { ChevronDown, Download, MessageCircle, Search, ShoppingBag } from 'lucide-react';
 import { Cliente, STATUS } from '@/types';
 import { normalizeText } from '@/lib/produtos';
 
@@ -21,6 +21,8 @@ export interface OfertaCatalogo {
   taxa: string;
   validade: string;
   validoAte: string | null; // AAAA-MM-DD
+  imagem?: string | null; // foto recortada do catálogo (public/ofertas-natal/)
+  miniatura?: string | null;
 }
 
 interface Props {
@@ -51,6 +53,25 @@ function mensagem(o: OfertaCatalogo, nome: string, catalogoUrl: string) {
     + `Taxa: ${o.taxa}. Válida ${o.validade}.\n\n`
     + `Está na página ${o.pagina} do catálogo: ${catalogoUrl}#page=${o.pagina}\n\n`
     + `Quer que eu reserve?`;
+}
+
+async function baixarFoto(o: OfertaCatalogo) {
+  if (!o.imagem) return;
+  try {
+    const res = await fetch(o.imagem);
+    const blob = await res.blob();
+    const base = normalizeText(o.produto).replace(/[^a-z0-9]+/g, '-').slice(0, 40) || 'oferta';
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${base}.jpg`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  } catch {
+    window.open(o.imagem, '_blank');
+  }
 }
 
 export function OfertasCatalogo({ clients, catalogoUrl, compativeis, enviarWhatsApp }: Props) {
@@ -117,6 +138,15 @@ export function OfertasCatalogo({ clients, catalogoUrl, compativeis, enviarWhats
                   <div key={idx} className="oferta-card" style={fechada ? { opacity: 0.6 } : undefined}>
                     <div className="oferta-card-header" onClick={() => setExpandida(aberta ? null : idx)}>
                       <div className="oferta-card-main">
+                        {o.imagem && (
+                          <img
+                            src={o.miniatura || o.imagem}
+                            alt={o.produto}
+                            loading="lazy"
+                            className="oferta-thumb"
+                            onClick={e => { e.stopPropagation(); window.open(o.imagem!, '_blank'); }}
+                          />
+                        )}
                         <div>
                           <div className="oferta-produto">{o.produto}</div>
                           <div className="oferta-obs"><strong>{o.avista}</strong> à vista ou {o.parcelas} de {o.valorParcela}</div>
@@ -131,6 +161,11 @@ export function OfertasCatalogo({ clients, catalogoUrl, compativeis, enviarWhats
                     </div>
                     {aberta && (
                       <div className="oferta-clientes">
+                        {o.imagem && (
+                          <button type="button" className="duplicado-btn merge" style={{ marginBottom: 10 }} onClick={() => baixarFoto(o)}>
+                            <Download size={12} /> Baixar foto
+                          </button>
+                        )}
                         {o.caracteristicas && <div className="oferta-obs">{o.caracteristicas}</div>}
                         <div className="oferta-obs">{precoLinha(o)}</div>
                         <div className="oferta-obs">Taxa: {o.taxa}</div>
