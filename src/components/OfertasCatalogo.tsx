@@ -32,19 +32,19 @@ interface Props {
   enviarWhatsApp: (cliente: Cliente, texto: string) => void;
 }
 
-function hojeSP() {
+export function hojeSP() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
 }
 
-function encerrada(o: OfertaCatalogo, hoje: string) {
+export function encerrada(o: OfertaCatalogo, hoje: string) {
   return !!o.validoAte && o.validoAte < hoje;
 }
 
-function precoLinha(o: OfertaCatalogo) {
+export function precoLinha(o: OfertaCatalogo) {
   return `${o.avista} à vista ou ${o.parcelas} de ${o.valorParcela} ${o.forma} (total ${o.totalPrazo})`;
 }
 
-function mensagem(o: OfertaCatalogo, nome: string, catalogoUrl: string) {
+export function mensagemOferta(o: OfertaCatalogo, nome: string, catalogoUrl: string) {
   const primeiro = (nome || '').trim().split(' ')[0] || '';
   return `Oi ${primeiro}! Aqui é o Felipe, das Lojas CEM. 🎄\n\n`
     + `Separei uma oferta de Natal que combina com você:\n`
@@ -115,7 +115,7 @@ export function OfertasCatalogo({ clients, catalogoUrl, compativeis, enviarWhats
   }, [podeCopiarFoto, expandida, ofertas]);
 
   function enviar(o: OfertaCatalogo, c: Cliente) {
-    const texto = mensagem(o, c.nome, catalogoUrl);
+    const texto = mensagemOferta(o, c.nome, catalogoUrl);
     const foto = o.imagem ? fotos.current.get(o.imagem) : undefined;
     if (podeCopiarFoto && foto) {
       try {

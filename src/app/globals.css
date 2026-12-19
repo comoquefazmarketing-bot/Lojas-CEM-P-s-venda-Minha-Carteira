@@ -377,6 +377,11 @@ body::before {
 .assistente-festa-emoji { font-size: 40px; line-height: 1; margin-bottom: 8px; }
 .assistente-festa strong { display: block; font-size: 17px; margin-bottom: 6px; }
 .assistente-festa p { color: var(--ink-soft); font-size: 14px; line-height: 1.45; margin: 0; }
+.parceira-abas { margin-bottom: 12px; }
+.lista-oferta-item { align-items: center; }
+.lista-oferta-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; flex-shrink: 0; cursor: zoom-in; background: #fff; }
+.lista-oferta-produto { margin-top: 3px; color: var(--ink-soft); font-size: 12px; }
+.lista-oferta-produto select { max-width: 100%; font-size: 12px; padding: 3px 4px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
 
 .top-header {
   display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap: wrap;

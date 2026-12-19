@@ -21,6 +21,7 @@ import {
 } from '@/lib/produtos';
 import { HelpTip } from '@/components/HelpTip';
 import { OfertasCatalogo } from '@/components/OfertasCatalogo';
+import { ListaOfertasParceira } from '@/components/ListaOfertasParceira';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { OnboardingTour } from '@/components/OnboardingTour';
 
@@ -1645,6 +1646,10 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
       .slice(0, 15),
   [enriched]);
 
+  // Parceira de Vendas tem duas listas: aquecimento/Prime e a Lista de Ofertas do catálogo
+  const [abaParceira, setAbaParceira] = useState<'aquecimento' | 'ofertas'>('aquecimento');
+  const [totalOfertasParceira, setTotalOfertasParceira] = useState<number | null>(null);
+
   // Quem já foi chamado na Lista Prime sai dela na hora (guardado no aparelho por 7 dias,
   // além do último contato salvo no banco), pra ninguém receber a mensagem duas vezes.
   const [chamadosPrime, setChamadosPrime] = useState<Record<string, number>>({});
@@ -3137,7 +3142,23 @@ export default function CarteiraApp({ userEmail, userNome }: { userEmail: string
 
           {view === 'assistente' && (
           <div className="assistente-view">
-            {listaAssistente.length > 0 ? (
+            <div className="chip-row parceira-abas">
+              <button type="button" className={`chip${abaParceira === 'aquecimento' ? ' active' : ''}`} onClick={() => setAbaParceira('aquecimento')}>
+                {listaAssistente.length > 0 ? `Aquecimento (${listaAssistente.length})` : 'Lista Prime'}
+              </button>
+              <button type="button" className={`chip${abaParceira === 'ofertas' ? ' active' : ''}`} onClick={() => setAbaParceira('ofertas')}>
+                🎁 Ofertas{totalOfertasParceira !== null ? ` (${totalOfertasParceira})` : ''}
+              </button>
+            </div>
+            {abaParceira === 'ofertas' ? (
+              <ListaOfertasParceira
+                clientes={enriched}
+                catalogoUrl={CATALOGO_URL}
+                waLink={waLinkWithText}
+                registrarContato={(id, assunto) => { handleRegistrarContatoWhatsApp(id, assunto); }}
+                onTotal={setTotalOfertasParceira}
+              />
+            ) : listaAssistente.length > 0 ? (
               <>
                 <div className="assistente-intro">
                   <strong>Olá! 🎄 Esses são seus contatos de aquecimento.</strong>
